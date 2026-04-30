@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Micronutrient Risk Assessment</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F4EF;
+    --ink: #1A1A1A;
+    --slate: #4A4A52;
+    --muted: #8A8A94;
+    --border: #D8D4CC;
+    --accent: #2D4A3E;
+    --accent-light: #EAF0EC;
+    --warm: #C4956A;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, .serif { font-family: 'Cormorant Garamond', serif; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Custom radio */
+  .choice-item { cursor: pointer; }
+  .choice-item input[type="radio"],
+  .choice-item input[type="checkbox"] { display: none; }
+
+  .choice-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--slate);
+  }
+
+  .choice-label:hover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--ink);
+  }
+
+  .choice-dot {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 50%;
+    margin-top: 2px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .choice-box {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    margin-top: 2px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  input[type="radio"]:checked + .choice-label,
+  input[type="checkbox"]:checked + .choice-label {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--ink);
+  }
+
+  input[type="radio"]:checked + .choice-label .choice-dot {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--accent-light);
+  }
+
+  input[type="checkbox"]:checked + .choice-label .choice-box {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  input[type="checkbox"]:checked + .choice-label .choice-box::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 1px;
+    width: 5px; height: 8px;
+    border: 1.5px solid white;
+    border-top: none; border-left: none;
+    transform: rotate(42deg);
+  }
+
+  .block-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--warm);
+    padding: 6px 10px;
+    border-left: 2px solid var(--warm);
+    margin-bottom: 18px;
+  }
+
+  .question-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .q-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+
+  .q-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-style: italic;
+  }
+
+  .choices-grid { display: flex; flex-direction: column; gap: 8px; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 14px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .btn-primary:hover { background: #1e3329; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .btn-secondary:hover { background: var(--accent-light); }
+
+  .result-bar-bg {
+    background: var(--border);
+    border-radius: 99px;
+    height: 4px;
+    overflow: hidden;
+  }
+
+  .result-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  .rank-1 .result-bar-fill { background: #8B3A3A; }
+  .rank-2 .result-bar-fill { background: var(--warm); }
+  .rank-3 .result-bar-fill { background: var(--accent); }
+
+  .rank-badge {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 400;
+    flex-shrink: 0;
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  .rank-1 .rank-badge { background: #8B3A3A; color: white; }
+  .rank-2 .rank-badge { background: var(--warm); color: white; }
+  .rank-3 .rank-badge { background: var(--accent); color: white; }
+
+  .progress-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--border);
+    z-index: 100;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.4s ease both; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<div class="max-w-md mx-auto px-4 py-8 pb-16">
+
+  <!-- START SCREEN -->
+  <div id="screen-start" class="screen active fade-up">
+    <div style="padding-top: 40px;">
+      <p style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--warm);margin-bottom:16px;">Academic Conference · 2026</p>
+      <h1 class="serif" style="font-size:38px;font-weight:300;line-height:1.1;color:var(--ink);margin-bottom:8px;">Micronutrient<br><em>Risk Assessment</em></h1>
+      <p style="font-size:13px;color:var(--slate);line-height:1.6;margin-top:20px;margin-bottom:32px;">A clinical-grade dietary and lifestyle questionnaire that identifies your top metabolic risk factors for micronutrient deficiency.</p>
+
+      <div style="border:1px solid var(--border);border-radius:10px;padding:18px;background:white;margin-bottom:32px;">
+        <p style="font-size:11px;color:var(--muted);line-height:1.6;margin:0;">
+          <span style="color:var(--ink);font-weight:400;">Note:</span> This takes approximately 3–5 minutes. All data is processed locally — nothing is transmitted or stored.
+        </p>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:20px;">
+        <div style="text-align:center;flex:1;padding:14px;border:1px solid var(--border);border-radius:8px;background:white;">
+          <div class="serif" style="font-size:28px;color:var(--accent);">14</div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Nutrients</div>
+        </div>
+        <div style="text-align:center;flex:1;padding:14px;border:1px solid var(--border);border-radius:8px;background:white;">
+          <div class="serif" style="font-size:28px;color:var(--accent);">4</div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Blocks</div>
+        </div>
+        <div style="text-align:center;flex:1;padding:14px;border:1px solid var(--border);border-radius:8px;background:white;">
+          <div class="serif" style="font-size:28px;color:var(--accent);">~4</div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Minutes</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="startQuestionnaire()">Begin Assessment</button>
+    </div>
+  </div>
+
+  <!-- QUESTIONNAIRE SCREEN -->
+  <div id="screen-questionnaire" class="screen">
+    <div id="questionnaire-content"></div>
+    <div style="margin-top:24px;">
+      <button class="btn-primary" onclick="calculate()">Calculate My Risk Profile</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="screen-results" class="screen fade-up">
+    <div id="results-content"></div>
+    <div style="margin-top:28px;">
+      <button class="btn-secondary" onclick="restart()">Retake Assessment</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let scores = {};
+const nutrients = [
+  'Vitamin D','Vitamin B12','Folic Acid (B9)','Vitamin A',
+  'Riboflavin (B2)','Vitamin C','Thiamine (B1)','Vitamin B6',
+  'Niacin (B3)','Vitamin E','Iron','Zinc','Calcium','Iodine'
+];
+
+function resetScores() {
+  scores = {};
+  nutrients.forEach(n => scores[n] = 0);
+}
+
+// ─── LOGIC MAP ───────────────────────────────────────────────────────────────
+// Each answer maps to {nutrient: points}
+const Q = [
+  // Block 1
+  { id:'b1q1', type:'radio', block:'Block 1 · Dietary Baseline', label:'How would you describe your primary diet?',
+    options:[
+      { text:'Strict Vegan (No animal products at all)', pts:{'Vitamin B12':2,'Iron':2,'Zinc':2,'Calcium':1} },
+      { text:'Vegetarian (Include dairy/eggs)', pts:{'Vitamin B12':1,'Iron':1,'Zinc':1} },
+      { text:'Meat-eater (Consume poultry/meat/fish regularly)', pts:{} }
+    ]
+  },
+  { id:'b1q2', type:'radio', block:null, label:'What is the main staple carbohydrate in your daily meals?',
+    options:[
+      { text:'Polished white rice or refined wheat/white bread', pts:{'Thiamine (B1)':2,'Niacin (B3)':2} },
+      { text:'Unpolished grains (brown/red rice, whole wheat atta, millets)', pts:{} }
+    ]
+  },
+  { id:'b1q3', type:'radio', block:null, label:'How are your vegetables usually prepared?',
+    options:[
+      { text:'Heavily boiled or deep-fried (Traditional Indian cooking style)', pts:{'Vitamin C':2,'Folic Acid (B9)':2} },
+      { text:'Lightly steamed, sautéed, or eaten raw', pts:{} }
+    ]
+  },
+  { id:'b1q4', type:'radio', block:null, label:'Do you regularly soak, sprout, or ferment dals and grains before cooking?',
+    options:[
+      { text:'Rarely or Never', pts:{'Iron':2,'Zinc':2} },
+      { text:'Sometimes', pts:{'Iron':1,'Zinc':1} },
+      { text:'Always', pts:{} }
+    ]
+  },
+  { id:'b1q5', type:'radio', block:null, label:'How often do you consume dairy products (milk, curd/yogurt, paneer)?',
+    options:[
+      { text:'Rarely / I am lactose intolerant / I avoid dairy', pts:{'Calcium':2,'Riboflavin (B2)':2} },
+      { text:'1–2 times a week', pts:{'Calcium':1,'Riboflavin (B2)':1} },
+      { text:'Daily', pts:{} }
+    ]
+  },
+  { id:'b1q6', type:'radio', block:null, label:'How often do you eat bright orange/yellow vegetables and dark leafy greens?',
+    options:[
+      { text:'Rarely', pts:{'Vitamin A':2,'Folic Acid (B9)':1} },
+      { text:'A few times a week', pts:{'Vitamin A':1} },
+      { text:'Daily', pts:{} }
+    ]
+  },
+  // Block 2
+  { id:'b2q1', type:'radio', block:'Block 2 · Environment & Lifestyle', label:'How much direct sunlight does your skin get before 10:00 AM on an average day?',
+    options:[
+      { text:'Almost none (indoors most of the day or wear full coverage)', pts:{'Vitamin D':2,'Calcium':1} },
+      { text:'Less than 15 minutes', pts:{'Vitamin D':1} },
+      { text:'15 to 30 minutes or more', pts:{} }
+    ]
+  },
+  { id:'b2q2', type:'radio', block:null, label:'What type of cooking oil is primarily used in your household?',
+    options:[
+      { text:'Heavily refined commercial vegetable or seed oils', pts:{'Vitamin E':2} },
+      { text:"I'm not sure / A mix of different oils", pts:{'Vitamin E':1} },
+      { text:'Unrefined, cold-pressed oils like mustard/peanut oil, or pure ghee', pts:{} }
+    ]
+  },
+  { id:'b2q3', type:'radio', block:null, label:'What kind of salt do you primarily use for daily cooking?',
+    options:[
+      { text:'Unbranded local salt, rock salt (sendha namak), or sea salt NOT fortified', pts:{'Iodine':3} },
+      { text:'Strictly branded Iodized salt', pts:{} }
+    ]
+  },
+  // Block 3
+  { id:'b3g1', type:'checkbox', block:'Block 3 · Systemic Symptoms — check all that apply', label:'Energy, Brain & Nervous System',
+    note:'Select all symptoms you currently experience.',
+    options:[
+      { text:'Constant fatigue or extreme tiredness', pts:{'Folic Acid (B9)':1,'Thiamine (B1)':1,'Niacin (B3)':1,'Iron':1} },
+      { text:'Brain fog or difficulty focusing', pts:{'Vitamin B12':1,'Niacin (B3)':1} },
+      { text:'Tingling or numbness in hands, arms, legs, or feet', pts:{'Vitamin B12':1,'Thiamine (B1)':1} },
+      { text:'Unexplained weight gain', pts:{'Iodine':1} },
+      { text:'Unexplained weight loss', pts:{'Zinc':1} },
+      { text:'Mood changes or irritability', pts:{'Vitamin B6':1} }
+    ]
+  },
+  { id:'b3g2', type:'checkbox', block:null, label:'Muscles, Bones & Immunity',
+    note:'Select all that apply.',
+    options:[
+      { text:'Muscle weakness or frequent muscle cramps', pts:{'Vitamin D':1,'Thiamine (B1)':1,'Vitamin E':1,'Calcium':1} },
+      { text:'Constant bone or back ache', pts:{'Vitamin D':1,'Calcium':1} },
+      { text:'Frequent sickness, colds, or throat/chest infections', pts:{'Vitamin D':1,'Vitamin A':1,'Zinc':1} },
+      { text:'Cuts or wounds taking a long time to heal', pts:{'Vitamin C':1,'Zinc':1} }
+    ]
+  },
+  { id:'b3g3', type:'checkbox', block:null, label:'Skin, Hair & Vision',
+    note:'Select all that apply.',
+    options:[
+      { text:'Dry, rough, dull, or bumpy skin', pts:{'Vitamin A':1,'Vitamin C':1,'Vitamin E':1,'Iodine':1} },
+      { text:'Excessive hair fall or hair loss', pts:{'Vitamin D':1,'Iron':1} },
+      { text:'Early graying of hair', pts:{'Folic Acid (B9)':1} },
+      { text:'Poor night vision or general vision problems', pts:{'Vitamin A':1,'Vitamin E':1} },
+      { text:'Pale or slightly yellow skin / Pale inner eyelids', pts:{'Vitamin B12':1,'Iron':1} }
+    ]
+  },
+  // Block 4
+  { id:'b4q1', type:'checkbox', block:'Block 4 · Clinical Red Flags', label:'Mouth, Lips & Gums',
+    note:'Select all that apply. These carry elevated diagnostic weight.',
+    options:[
+      { text:'Gums bleed easily when brushing or flossing', pts:{'Vitamin C':3} },
+      { text:'Cracks, sores, or severe chapping at the corners of the mouth', pts:{'Riboflavin (B2)':3,'Vitamin B6':2} },
+      { text:'Tongue feels unusually smooth, swollen, or looks very red', pts:{'Folic Acid (B9)':3,'Riboflavin (B2)':3} },
+      { text:'Frequent mouth ulcers or sores inside the cheeks', pts:{'Vitamin B12':3,'Folic Acid (B9)':3} },
+      { text:'Unexplained tooth decay', pts:{'Calcium':3} }
+    ]
+  },
+  { id:'b4q2', type:'checkbox', block:null, label:'Nail Changes',
+    note:'Observe your nails closely before answering.',
+    options:[
+      { text:'Nails are brittle and keep breaking easily', pts:{'Calcium':2,'Iron':2} },
+      { text:'Nails are starting to curve upward in the center ("spoon-shaped")', pts:{'Iron':3} }
+    ]
+  },
+  { id:'b4q3', type:'checkbox', block:null, label:'Skin & Facial Changes',
+    note:'Select all that apply.',
+    options:[
+      { text:'Bruise very easily, even from minor bumps', pts:{'Vitamin C':3} },
+      { text:'Thick, scaly skin rashes that flare up specifically in sunlight', pts:{'Niacin (B3)':3} },
+      { text:'Visible swelling at base of neck or an unusually puffy face', pts:{'Iodine':3} }
+    ]
+  },
+  { id:'b4q4', type:'checkbox', block:null, label:'Sudden Sensory Changes',
+    note:'Select all that apply.',
+    options:[
+      { text:'Noticeable loss of sense of taste or smell (not due to a virus)', pts:{'Zinc':3} },
+      { text:'Eyes feel severely dry, or struggling significantly with night vision', pts:{'Vitamin A':3} }
+    ]
+  }
+];
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderQuestionnaire() {
+  let html = '';
+  let currentBlock = null;
+
+  Q.forEach((q, qi) => {
+    if (q.block && q.block !== currentBlock) {
+      currentBlock = q.block;
+      html += `<div class="block-header">${q.block}</div>`;
+    }
+
+    html += `<div class="question-card">`;
+    html += `<div class="q-label">${q.label}</div>`;
+    if (q.note) html += `<div class="q-note">${q.note}</div>`;
+    html += `<div class="choices-grid">`;
+
+    q.options.forEach((opt, oi) => {
+      const inputId = `${q.id}_${oi}`;
+      const inputType = q.type;
+      const name = q.type === 'radio' ? q.id : inputId;
+      const dotShape = q.type === 'radio'
+        ? `<span class="choice-dot"></span>`
+        : `<span class="choice-box"></span>`;
+
+      html += `
+        <div class="choice-item">
+          <input type="${inputType}" id="${inputId}" name="${q.id}" value="${qi}_${oi}">
+          <label for="${inputId}" class="choice-label">
+            ${dotShape}
+            <span>${opt.text}</span>
+          </label>
+        </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  document.getElementById('questionnaire-content').innerHTML = html;
+  updateProgress(5);
+}
+
+// ─── SUGGESTIONS MAP ─────────────────────────────────────────────────────────
+const SUGGESTIONS = {
+  'Vitamin D': {
+    moderate: "Your solar panels haven't seen the sun in a while. Time to step away from the screen and absorb some actual daylight to keep your system running smoothly.",
+    high: "Internal battery critically low on sunshine. Your bones are practically asking for a software update. Daily sun exposure or D3 supplements are strongly advised to fix the connection."
+  },
+  'Vitamin B12': {
+    moderate: "Your energy levels are buffering. If you're running on a strict plant-based operating system, you might be missing some core background files.",
+    high: "Nerve connection latency detected. Your system is starved for nutrients mostly found in animal products. Time to download a B12 supplement before that brain fog becomes permanent."
+  },
+  'Folic Acid (B9)': {
+    moderate: "Your cellular refresh rate is dropping slightly. Try not to boil your vegetables until they lose all their will to live—we need those nutrients intact.",
+    high: "System lag detected at the cellular level. Your body is struggling to copy-paste new cells. Switch to raw or lightly steamed dark greens to fix the underlying code."
+  },
+  'Vitamin A': {
+    moderate: "Your night vision settings are slightly uncalibrated. Time to eat a carrot or two before your eyes downgrade to standard definition.",
+    high: "Optical and structural integrity compromised. You are officially running low on beta-carotene. Flood the system with papaya and sweet potatoes to restore your visual hardware."
+  },
+  'Riboflavin (B2)': {
+    moderate: "Those cracked lips are just your body's 'check engine' light blinking. It's asking for a slight increase in dairy or almonds.",
+    high: "Your metabolic engine is misfiring, and the hardware (your skin and mouth) is showing the wear. You need a serious restock via milk, yogurt, or whole grains to patch this."
+  },
+  'Vitamin C': {
+    moderate: "Your immune system's firewall could use a quick patch. Stop over-cooking your food and squeeze a fresh lemon on something.",
+    high: "Warning: Scurvy was a pirate problem, not a modern one. Your body's repair systems have paused. Deploy raw citrus, bell peppers, or amla immediately to rebuild your defenses."
+  },
+  'Thiamine (B1)': {
+    moderate: "Your carb-to-energy converter is running a bit slow. Polished white rice might be fast to cook, but it's giving you dial-up energy speeds.",
+    high: "Mainframe energy crash imminent. Your nervous system is starving because refined grains stripped out the good stuff. Upgrade to unpolished brown rice or whole grains to reboot."
+  },
+  'Vitamin B6': {
+    moderate: "Your mood-regulation algorithms are throwing a few minor errors. A banana or some chickpeas might help stabilize the code.",
+    high: "Neurotransmitter compilation failed. Your body is struggling to process the chemicals that keep you focused and happy. Add chickpeas, potatoes, or whole grains to debug your system."
+  },
+  'Niacin (B3)': {
+    moderate: "Your overall bandwidth is feeling a little throttled. You might need to diversify your protein sources to get your energy back to gigabit speeds.",
+    high: "Systemic fatigue and skin errors detected. Your cells are struggling to convert food into usable data. Upgrade your diet with peanuts, mushrooms, or poultry to patch the system."
+  },
+  'Vitamin E': {
+    moderate: "Your cell membranes are taking some minor wear and tear. Consider swapping out highly processed cooking oils for something cold-pressed.",
+    high: "Antioxidant shields are completely offline. Heavy reliance on refined oils has stripped your body's rust-proofing. Consume sunflower seeds and almonds to restore your protective firewall."
+  },
+  'Iron': {
+    moderate: "Your oxygen delivery network is experiencing some mild latency. If you're eating a lot of dals, make sure to soak them first to unlock the iron.",
+    high: "Severe oxygen bandwidth issues. Your red blood cells are running on fumes. Cook in cast iron, squeeze lemon on your greens, and prioritize iron-rich foods to force a system reboot."
+  },
+  'Zinc': {
+    moderate: "Your immune system's antivirus software is a few days out of date. A handful of pumpkin seeds will run a quick background update.",
+    high: "Sensor failure: Taste and smell protocols are glitching. Your body's repair mechanisms are physically blocked by your diet. Soak your grains and load up on seeds to clear the cache."
+  },
+  'Calcium': {
+    moderate: "Your structural framework is dipping into its backup reserves. Make sure you're getting enough dairy or ragi to keep the architecture solid.",
+    high: "Critical structural warning. Your bones and muscles aren't getting the materials they need to maintain the server racks. Ensure your Vitamin D is working, then flood the system with calcium."
+  },
+  'Iodine': {
+    moderate: "Your thyroid (your body's master clock) is working overtime just to keep the system running. Double-check that your kitchen salt is actually iodized.",
+    high: "Master clock speed severely throttled. That fancy pink rock salt might look great on Instagram, but your thyroid is starving. Switch strictly to iodized salt before your metabolism completely powers down."
+  }
+};
+
+function getRiskLevel(val) {
+  if (val >= 6) return 'high';
+  if (val >= 3) return 'moderate';
+  return null;
+}
+
+function getRiskLabel(val) {
+  if (val >= 6) return { text: 'Active Deficiency', color: '#8B3A3A' };
+  if (val >= 3) return { text: 'Developing Risk', color: '#C4956A' };
+  return { text: 'Low Risk', color: '#2D4A3E' };
+}
+
+// ─── CALCULATE ───────────────────────────────────────────────────────────────
+function calculate() {
+  resetScores();
+
+  Q.forEach(q => {
+    if (q.type === 'radio') {
+      const checked = document.querySelector(`input[name="${q.id}"]:checked`);
+      if (checked) {
+        const [, oi] = checked.value.split('_');
+        const pts = q.options[parseInt(oi)].pts;
+        for (const [n, v] of Object.entries(pts)) scores[n] += v;
+      }
+    } else {
+      q.options.forEach((opt, oi) => {
+        const el = document.getElementById(`${q.id}_${oi}`);
+        if (el && el.checked) {
+          for (const [n, v] of Object.entries(opt.pts)) scores[n] += v;
+        }
+      });
+    }
+  });
+
+  // Sort all nutrients
+  const sorted = Object.entries(scores).sort((a,b) => b[1]-a[1]);
+
+  // Apply threshold: only nutrients scoring 3+ are clinically significant
+  const significant = sorted.filter(([,v]) => v >= 3);
+
+  if (significant.length === 0) {
+    renderResults([], sorted);
+    showScreen('results');
+    return;
+  }
+
+  // Top 3 with tie handling at the border
+  let displayList = significant.slice(0, 3);
+  const borderScore = displayList[displayList.length - 1][1];
+  const tiedAtBorder = significant.filter(([,v]) => v === borderScore);
+  if (tiedAtBorder.length > 1) {
+    displayList = [...significant.filter(([,v]) => v > borderScore), ...tiedAtBorder];
+  }
+
+  renderResults(displayList, sorted);
+  showScreen('results');
+}
+
+function renderResults(displayList, sorted) {
+  const isPerfect = displayList.length === 0;
+  const maxPossible = isPerfect ? 0 : displayList[0][1];
+  const rankColors = ['#8B3A3A', '#C4956A', '#2D4A3E'];
+
+  let html = '';
+  html += `<p style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--warm);margin-bottom:12px;">Assessment Complete</p>`;
+
+  if (isPerfect) {
+    html += `<h2 class="serif" style="font-size:32px;font-weight:300;color:var(--ink);margin-bottom:24px;">Metabolic<br><em>Profile</em></h2>`;
+    html += `<div style="border:1px solid #A8C5B0;border-radius:10px;padding:28px;background:#EAF0EC;text-align:center;margin-bottom:24px;">
+      <div style="font-size:36px;margin-bottom:10px;">✓</div>
+      <div class="serif" style="font-size:26px;color:var(--accent);margin-bottom:10px;">Highly Optimised</div>
+      <p style="font-size:13px;color:var(--slate);line-height:1.7;margin:0;">Your metabolic risk profile is highly optimized. Based on your inputs, no significant clinical deficiencies were detected. Keep up your current dietary and lifestyle habits!</p>
+    </div>`;
+  } else {
+    html += `<h2 class="serif" style="font-size:32px;font-weight:300;color:var(--ink);margin-bottom:6px;">Your Risk<br><em>Profile</em></h2>`;
+    html += `<p style="font-size:12px;color:var(--muted);margin-bottom:24px;">${displayList.length} micronutrient risk factor${displayList.length !== 1 ? 's' : ''} identified</p>`;
+
+    displayList.forEach(([name, val], idx) => {
+      const riskLevel = getRiskLevel(val);
+      const riskLabel = getRiskLabel(val);
+      const barColor = rankColors[Math.min(idx, 2)];
+      const suggestion = SUGGESTIONS[name]?.[riskLevel] || '';
+
+      html += `
+        <div class="question-card" style="margin-bottom:14px;border-left:3px solid ${barColor};" id="res_${idx}">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:${barColor};color:white;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:14px;flex-shrink:0;">${idx+1}</div>
+            <div style="flex:1;">
+              <div class="serif" style="font-size:19px;font-weight:500;color:var(--ink);line-height:1.2;">${name}</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+                <span style="font-size:10px;color:white;background:${riskLabel.color};padding:2px 8px;border-radius:99px;letter-spacing:0.04em;">${riskLabel.text}</span>
+                <span style="font-size:11px;color:var(--muted);">Score: ${val}</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-bar-bg" style="margin:10px 0 12px;">
+            <div class="result-bar-fill" id="bar_${idx}" style="width:0%;background:${barColor};"></div>
+          </div>
+          <p style="font-size:12px;color:var(--slate);line-height:1.65;margin:0;padding-top:10px;border-top:1px solid var(--border);">${suggestion}</p>
+        </div>`;
+    });
+  }
+
+  html += `<hr class="divider">`;
+  html += `<div style="border:1px solid var(--border);border-radius:10px;padding:16px;background:white;">
+    <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:8px;">Disclaimer</p>
+    <p style="font-size:11px;color:var(--slate);line-height:1.7;margin:0;">This algorithm evaluates metabolic risk factors based on self-reported symptoms. <strong>This is an academic simulation and not a medical diagnosis.</strong> Please consult a qualified healthcare professional for clinical assessment and supplementation advice.</p>
+  </div>`;
+
+  document.getElementById('results-content').innerHTML = html;
+
+  setTimeout(() => {
+    displayList.forEach(([,val], idx) => {
+      const pct = maxPossible > 0 ? Math.round((val / maxPossible) * 100) : 0;
+      const bar = document.getElementById(`bar_${idx}`);
+      if (bar) bar.style.width = pct + '%';
+    });
+  }, 100);
+
+  updateProgress(100);
+}
+
+// ─── FLOW ────────────────────────────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(`screen-${name}`);
+  el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startQuestionnaire() {
+  resetScores();
+  renderQuestionnaire();
+  showScreen('questionnaire');
+  updateProgress(5);
+}
+
+function restart() {
+  resetScores();
+  showScreen('start');
+  updateProgress(0);
+}
+
+function updateProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// Track progress as user scrolls/interacts
+document.addEventListener('change', () => {
+  const total = Q.length;
+  const answered = Q.filter(q => {
+    if (q.type === 'radio') return !!document.querySelector(`input[name="${q.id}"]:checked`);
+    return true; // checkboxes always "touched"
+  }).length;
+  const pct = 5 + Math.round((answered / total) * 90);
+  updateProgress(pct);
+});
+</script>
+</body>
+</html>
